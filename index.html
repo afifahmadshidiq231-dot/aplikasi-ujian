@@ -33,6 +33,44 @@ async function syncFromCloud() {
   }
 }
 syncFromCloud();
+  // Mengirim satu baris nilai siswa tanpa menimpa data siswa lain
+async function kirimHasilUjian(hasilObj) {
+  const { error } = await sb.from('hasil_ujian').insert([{
+    exam_id: String(hasilObj.examId || hasilObj.exam_id || ''),
+    exam_title: hasilObj.examTitle || hasilObj.title || '',
+    student_name: hasilObj.studentName || (current ? current.name : ''),
+    student_username: hasilObj.username || (current ? current.username : ''),
+    student_class: hasilObj.class || (current ? current.class : ''),
+    score: Number(hasilObj.score || hasilObj.nilai || 0),
+    answers: hasilObj.answers || hasilObj.jawaban || {}
+  }]);
+  if (error) console.error('Gagal kirim hasil ujian:', error);
+}
+
+// Menarik seluruh rekap nilai dari tabel hasil_ujian saat admin/guru membuka aplikasi
+async function muatSemuaHasil() {
+  const { data: rows, error } = await sb
+    .from('hasil_ujian')
+    .select('*')
+    .order('submitted_at', { ascending: false });
+
+  if (!error && rows) {
+    data.results = rows.map(r => ({
+      id: r.id,
+      examId: r.exam_id,
+      examTitle: r.exam_title,
+      studentName: r.student_name,
+      username: r.student_username,
+      class: r.student_class,
+      score: r.score,
+      answers: r.answers,
+      date: r.submitted_at
+    }));
+    localStorage.setItem(storeKey, JSON.stringify(data));
+    if (current) render();
+  }
+}
+muatSemuaHasil();
 let current=null,view='dashboard',activeExam=null,examIndex=0,examTimer=null,secondsLeft=0;
 const app=document.getElementById('app');
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
